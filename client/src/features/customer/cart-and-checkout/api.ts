@@ -105,8 +105,6 @@ export async function applyCustomerPromo(body: {
 export async function createCheckoutSession(body: {
   addressId: string;
   promoCode?: string;
-  returnUrl: string;
-  websiteUrl: string;
 }) {
   return apiPost<CheckoutSessionResponse, typeof body>(
     "/customer/checkout/create-session",

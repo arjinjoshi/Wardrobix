@@ -69,6 +69,7 @@ type CustomerCartAndCheckoutStore = {
   confirmKhaltiPayment: (args: {
     pidx: string;
     onSuccess: () => void;
+    onError?: (message: string) => void;
   }) => Promise<void>;
   startPointsCheckout: (args: PointsArgs) => Promise<void>;
   clear: () => void;
@@ -395,26 +396,26 @@ export const useCustomerCartAndCheckoutStore =
 
       try {
         set({ checkoutLoading: true });
+        console.log("Starting Khalti Checkout...");
 
         const session = await createCheckoutSession({
           addressId: selectedAddressId,
           promoCode: appliedPromo?.code || undefined,
-          returnUrl: `${window.location.origin}/checkout/verify`,
-          websiteUrl: window.location.origin,
         });
 
         if (!session.khalti?.payment_url) {
-          throw new Error("Invalid checkout session");
+          throw new Error("Invalid checkout session from server");
         }
 
         window.location.href = session.khalti.payment_url;
-      } catch {
+      } catch (error: any) {
+        console.error("Checkout Error:", error);
+        toast.error(error.message || "Unable to start checkout");
         set({ checkoutLoading: false });
-        toast.error("Unable to start checkout");
       }
     },
 
-    confirmKhaltiPayment: async ({ pidx, onSuccess }) => {
+    confirmKhaltiPayment: async ({ pidx, onSuccess, onError }) => {
       try {
         set({ checkoutLoading: true });
 
@@ -434,9 +435,12 @@ export const useCustomerCartAndCheckoutStore =
 
         toast.success("Payment successful");
         onSuccess();
-      } catch {
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Payment confirmation failed";
         set({ checkoutLoading: false });
-        toast.error("Payment confirmation failed");
+        toast.error(message);
+        onError?.(message);
       }
     },
 

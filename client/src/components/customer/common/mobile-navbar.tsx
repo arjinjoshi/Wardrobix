@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useCustomerCartAndCheckoutStore } from "@/features/customer/cart-and-checkout/store";
 
 type CustomerMobileNavbarProps = {
   isSignedIn: boolean;
@@ -103,12 +104,14 @@ export function CustomerMobileNavbar({
         },
       ];
 
+  const { setOpen, cart } = useCustomerCartAndCheckoutStore((state) => state);
+
   return (
     <div className={mobileWrap}>
-      <Link to={"/cart"} className={iconLink}>
+      <button type="button" onClick={() => setOpen(true)} className={iconLink}>
         <ShoppingCart className="h-4.5 w-4.5" />
-        <span className={cartBadge}>{0}</span>
-      </Link>
+        <span className={cartBadge}>{cart?.items?.length || 0}</span>
+      </button>
       <Sheet>
         <SheetTrigger asChild>
           <Button variant={"ghost"} size={"icon"} className={menuButton}>

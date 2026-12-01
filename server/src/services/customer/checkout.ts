@@ -6,7 +6,13 @@ import { AppError } from "../../utils/AppError";
 import { Promo } from "../../models/Promo";
 import { Order } from "../../models/Order";
 import { requireFound } from "../../utils/helpers";
-import { initiateKhaltiPayment, toSubUnits, verifyKhaltiPayment } from "../../utils/khalti";
+import {
+  getFrontendUrl,
+  initiateKhaltiPayment,
+  KHALTI_MIN_AMOUNT_NPR,
+  toSubUnits,
+  verifyKhaltiPayment,
+} from "../../utils/khalti";
 
 type UserAddressRow = {
   _id: Types.ObjectId;
@@ -52,9 +58,7 @@ type PromoRow = {
 export const createSession = async (
   userId: string,
   addressId: string,
-  promoCode: string,
-  returnUrl: string,
-  websiteUrl: string
+  promoCode: string
 ) => {
   const [user, cart] = await Promise.all([
     User.findById(userId)
@@ -148,6 +152,13 @@ export const createSession = async (
 
   const totalAmount = Math.max(subTotal - discountAmount, 0);
 
+  if (totalAmount < KHALTI_MIN_AMOUNT_NPR) {
+    throw new AppError(
+      400,
+      `Khalti payments must be at least Rs ${KHALTI_MIN_AMOUNT_NPR}`
+    );
+  }
+
   const deliveryAddress = [
     selectedAddress.address,
     selectedAddress.state,
@@ -171,90 +182,117 @@ export const createSession = async (
     totalAmount,
     paymentStatus: "pending",
     orderStatus: "placed",
-    razorpayOrderId: "migrated_to_khalti",
   });
 
-  // Initiate Khalti Payment
-  const khaltiResponse = await initiateKhaltiPayment({
-    return_url: returnUrl,
-    website_url: websiteUrl,
-    amount: toSubUnits(totalAmount),
-    purchase_order_id: String(order._id),
-    purchase_order_name: orderReceipt,
-    customer_info: {
-      name: foundUser.name || selectedAddress.fullName,
-      email: foundUser.email || "customer@example.com",
-    },
-  });
+  // Khalti sends the user back here with ?pidx=...&status=... after payment.
+  // Built on the server from FRONTEND_URL so the client can't change it.
+  const frontendUrl = getFrontendUrl();
 
-  order.khaltiPidx = khaltiResponse.pidx;
-  await order.save();
+  try {
+    const khaltiResponse = await initiateKhaltiPayment({
+      return_url: `${frontendUrl}/checkout/verify`,
+      website_url: frontendUrl,
+      amount: toSubUnits(totalAmount),
+      purchase_order_id: String(order._id),
+      purchase_order_name: orderReceipt,
+      customer_info: {
+        name: foundUser.name || selectedAddress.fullName,
+        email: foundUser.email || "customer@example.com",
+      },
+    });
 
-  return {
-    khalti: {
-      pidx: khaltiResponse.pidx,
-      payment_url: khaltiResponse.payment_url,
-    },
-    order: {
-      _id: String(order._id),
-      totalItems,
-      discountAmount,
-      totalAmount,
-    },
-  };
+    order.khaltiPidx = khaltiResponse.pidx;
+    await order.save();
+
+    return {
+      khalti: {
+        pidx: khaltiResponse.pidx,
+        payment_url: khaltiResponse.payment_url,
+      },
+      order: {
+        _id: String(order._id),
+        totalItems,
+        discountAmount,
+        totalAmount,
+      },
+    };
+  } catch (error: any) {
+    // Don't leave a dangling "pending" order behind when Khalti refuses
+    order.paymentStatus = "failed";
+    await order.save().catch(() => undefined);
+
+    if (error instanceof AppError) throw error;
+    console.error("Khalti Initiation Failed:", error);
+    throw new AppError(500, `Khalti initiation failed: ${error?.message || "unknown error"}`);
+  }
 };
 
-export const confirmCheckout = async (
-  userId: string,
-  pidx: string
-) => {
-  const order = await Order.findOne({ khaltiPidx: pidx, user: userId });
-  const foundOrder = requireFound(order, "Order not found", 404);
+export const confirmCheckout = async (pidx: string, userId?: string) => {
+  const query: Record<string, unknown> = { khaltiPidx: pidx };
+  if (userId) query.user = userId;
+
+  const order = await Order.findOne(query);
+  const foundOrder = requireFound(order, "Order not found for this payment", 404);
 
   if (foundOrder.paymentStatus === "paid") {
     return { _id: String(foundOrder._id) };
   }
 
+  // Never trust the status in the redirect URL; always ask Khalti
   const khaltiVerifyResponse = await verifyKhaltiPayment(pidx);
 
   if (khaltiVerifyResponse.status !== "Completed") {
-    throw new AppError(400, `Payment status is ${khaltiVerifyResponse.status}`);
+    if (["Expired", "User canceled"].includes(khaltiVerifyResponse.status)) {
+      foundOrder.paymentStatus = "failed";
+      await foundOrder.save();
+    }
+    throw new AppError(400, `Payment ${khaltiVerifyResponse.status.toLowerCase()}`);
+  }
+
+  if (khaltiVerifyResponse.total_amount !== toSubUnits(foundOrder.totalAmount)) {
+    throw new AppError(400, "Paid amount does not match the order total");
+  }
+
+  // Mark paid first (atomically) so a double redirect/refresh can't
+  // decrement stock twice.
+  const claimed = await Order.updateOne(
+    { _id: foundOrder._id, paymentStatus: { $ne: "paid" } },
+    {
+      $set: {
+        paymentStatus: "paid",
+        paymentId: khaltiVerifyResponse.transaction_id || pidx,
+        paidAt: new Date(),
+      },
+    }
+  );
+
+  if (!claimed.modifiedCount) {
+    return { _id: String(foundOrder._id) };
   }
 
   for (const item of foundOrder.items) {
     const updated = await Product.updateOne(
-      {
-        _id: item.product,
-        stock: { $gte: item.quantity },
-      },
-      {
-        $inc: { stock: -item.quantity },
-      }
+      { _id: item.product, stock: { $gte: item.quantity } },
+      { $inc: { stock: -item.quantity } }
     );
 
     if (!updated.matchedCount) {
-      throw new AppError(400, "One or more cart items are out of stock");
+      // Money is already taken at this point; log it so an admin can follow up
+      console.error(
+        `Stock shortfall on paid order ${foundOrder._id} for product ${item.product}`
+      );
     }
   }
 
   if (foundOrder.promoCode) {
     await Promo.updateOne(
-      {
-        code: foundOrder.promoCode,
-        count: { $gt: 0 },
-      },
-      {
-        $inc: { count: -1 },
-      }
+      { code: foundOrder.promoCode, count: { $gt: 0 } },
+      { $inc: { count: -1 } }
     );
   }
 
-  await Cart.updateOne({ user: userId }, { $set: { items: [] } });
-
-  foundOrder.paymentStatus = "paid";
-  foundOrder.paymentId = khaltiVerifyResponse.transaction_id || pidx;
-  foundOrder.paidAt = new Date();
-  await foundOrder.save();
+  // Use the order's owner, not the (optional) caller, so the right cart is cleared
+  await Cart.updateOne({ user: foundOrder.user }, { $set: { items: [] } });
 
   return { _id: String(foundOrder._id) };
 };

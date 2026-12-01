@@ -38,6 +38,7 @@ type PromoRow = {
 };
 
 export const getHomeData = async () => {
+  console.log("[HOME SERVICE] Fetching data...");
   const now = new Date();
 
   const [banners, categories, recentProducts, promos] = await Promise.all([
@@ -53,7 +54,7 @@ export const getHomeData = async () => {
       endsAt: { $gte: now },
       count: { $gt: 0 },
     })
-      .sort({ createAt: -1 })
+      .sort({ createdAt: -1 })
       .limit(4)
       .lean<PromoRow[]>(),
   ]);

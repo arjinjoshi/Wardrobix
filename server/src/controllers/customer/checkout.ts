@@ -9,19 +9,13 @@ export const createSession = asyncHandler(async (req: Request, res: Response) =>
   const dbUser = await getDbUserFromReq(req);
   const addressId = String(req.body.addressId || "").trim();
   const promoCode = String(req.body.promoCode || "").trim().toUpperCase();
-  const returnUrl = String(req.body.returnUrl || "").trim();
-  const websiteUrl = String(req.body.websiteUrl || "").trim();
 
   requireText(addressId, "Address is required");
-  requireText(returnUrl, "returnUrl is required");
-  requireText(websiteUrl, "websiteUrl is required");
 
   const data = await checkoutService.createSession(
     String(dbUser._id),
     addressId,
-    promoCode,
-    returnUrl,
-    websiteUrl
+    promoCode
   );
 
   res.json(ok(data));
@@ -34,9 +28,18 @@ export const confirmCheckout = asyncHandler(async (req: Request, res: Response) 
   requireText(pidx, "pidx is required");
 
   const data = await checkoutService.confirmCheckout(
-    String(dbUser._id),
-    pidx
+    pidx,
+    String(dbUser._id)
   );
 
   res.json(ok(data));
+});
+
+// Kept for backwards compatibility: if Khalti ever returns to the backend,
+// forward the user (with every query param) to the frontend verify page,
+// which confirms the payment with the signed-in user's token.
+export const verifyKhalti = asyncHandler(async (req: Request, res: Response) => {
+  const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+  const query = new URLSearchParams(req.query as Record<string, string>).toString();
+  res.redirect(`${frontendUrl}/checkout/verify${query ? `?${query}` : ""}`);
 });

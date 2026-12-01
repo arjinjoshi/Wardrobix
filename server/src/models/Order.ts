@@ -21,12 +21,11 @@ export type Order = {
   totalAmount: number;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
-  razorpayOrderId: string;
   paymentId?: string;
+  khaltiPidx?: string;
   paidAt?: Date | null;
   deliveredAt?: Date | null;
   returnedAt?: Date | null;
-  khaltiPidx?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -112,21 +111,16 @@ const OrderSchema = new Schema<Order>(
       enum: ["placed", "shipped", "delivered", "returned"],
       default: "placed",
     },
-    // razorpayOrderId: {
-    //   type: String,
-    //   required: true,
-    //   trim: true,
-    // },
     paymentId: {
       type: String,
       default: "",
       trim: true,
     },
-    // khaltiPidx: {
-    //   type: String,
-    //   default: "",
-    //   trim: true,
-    // },
+    khaltiPidx: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     paidAt: {
       type: Date,
       default: null,

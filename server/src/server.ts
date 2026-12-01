@@ -23,14 +23,25 @@ import { adminDashboardRouter } from "./routes/admin/dashboard.routes";
 import { customerHomeRouter } from "./routes/customer/home.routes";
 
 async function mainEntryFunction() {
-  await connectDB();
-
   const app = express();
+
+  // 1. Health check (No middleware, no hangs)
+  app.get("/health", (_req, res) => {
+    res.status(200).send("OK");
+  });
+
+  // 2. Logging
+  app.use(morgan("dev"));
+  app.use((req, _res, next) => {
+    console.log(`[RAW REQUEST] ${req.method} ${req.url}`);
+    next();
+  });
 
   const origins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(",").map((origin) => origin.trim())
     : "http://localhost:5173";
 
+  // 3. Security & Parsing
   app.use(
     cors({
       origin: origins,
@@ -39,12 +50,9 @@ async function mainEntryFunction() {
   );
 
   app.use(express.json());
-  app.use(morgan("dev"));
 
-  app.get("/health", (_req, res) => {
-    res.status(200).json(ok({ message: "Server is healthy/in running state" }));
-  });
-
+  // 4. Auth (Potential Hang Point)
+  console.log("Loading Clerk Middleware...");
   app.use(clerkMiddleware());
 
   // auth routes
@@ -70,10 +78,13 @@ async function mainEntryFunction() {
   app.use(notFound);
   app.use(errorHandler);
 
-  const port = Number(process.env.PORT || 8000);
+  const port = 8001;
 
   app.listen(port, () => {
     console.log(`Server is now listening to port ${port}`);
+    connectDB().catch(err => {
+      console.error("Delayed DB Connection Error:", err);
+    });
   });
 }
 

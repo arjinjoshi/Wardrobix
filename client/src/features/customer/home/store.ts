@@ -29,7 +29,9 @@ export const useCustomerHomeStore = create<CustomerHomeStore>((set) => ({
         data: response ?? fallbackData,
         loading: false,
       });
-    } catch {}
+    } catch {
+      set({ loading: false });
+    }
   },
   clear: () => {
     set({ data: fallbackData, loading: true });

@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useCustomerCartAndCheckoutStore } from "@/features/customer/cart-and-checkout/store";
-import { Loader2 } from "lucide-react";
+import { Loader2, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
+// Khalti redirects here with ?pidx=...&status=Completed|User canceled|Pending|...
 export default function CheckoutVerifyPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -12,27 +14,46 @@ export default function CheckoutVerifyPage() {
   const verifyStarted = useRef(false);
 
   const pidx = searchParams.get("pidx");
+  const khaltiStatus = searchParams.get("status");
+  const userCanceled = khaltiStatus === "User canceled";
+
+  const [error, setError] = useState<string | null>(
+    !pidx
+      ? "No payment identifier found in the URL."
+      : userCanceled
+        ? "You cancelled the payment. Your cart is still saved."
+        : null,
+  );
 
   useEffect(() => {
-    if (!pidx || verifyStarted.current) return;
+    if (!pidx || userCanceled || verifyStarted.current) return;
 
     verifyStarted.current = true;
 
+    // The server always re-checks the status with Khalti before marking paid.
     void confirmKhaltiPayment({
       pidx,
-      onSuccess: () => navigate("/order-success"),
+      onSuccess: () => navigate("/order-success", { replace: true }),
+      onError: (message) => setError(message),
     });
-  }, [pidx, confirmKhaltiPayment, navigate]);
+  }, [pidx, userCanceled, confirmKhaltiPayment, navigate]);
 
-  if (!pidx) {
+  if (error) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-4">
-        <h1 className="text-xl font-semibold text-destructive">
-          Invalid Payment Session
+      <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-4 text-center">
+        <XCircle className="h-10 w-10 text-destructive" />
+        <h1 className="text-xl font-semibold">
+          {userCanceled ? "Payment cancelled" : "Payment not completed"}
         </h1>
-        <p className="text-muted-foreground">
-          No payment identifier found in the URL.
-        </p>
+        <p className="max-w-md text-muted-foreground">{error}</p>
+        <div className="flex gap-3">
+          <Button asChild className="rounded-none">
+            <Link to="/collections">Back to shopping</Link>
+          </Button>
+          <Button asChild variant="outline" className="rounded-none">
+            <Link to="/">Go to home</Link>
+          </Button>
+        </div>
       </div>
     );
   }

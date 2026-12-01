@@ -202,6 +202,13 @@ function CustomerCartAndCheckoutDrawer() {
                     </ScrollArea>
 
                     <DrawerFooter className={actionClass}>
+                      {!loading && (!cart.items.length || !selectedAddressId) && (
+                        <p className="text-xs text-muted-foreground">
+                          {!cart.items.length
+                            ? "Your cart is empty."
+                            : "Add an address in your profile to pay with Khalti."}
+                        </p>
+                      )}
                       <Button
                         onClick={() => {
                           void startKhaltiCheckout({
