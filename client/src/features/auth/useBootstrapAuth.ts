@@ -5,7 +5,7 @@ import { getMe, syncUser } from "./api";
 import { setApiTokenGetter } from "@/lib/api";
 
 export function useBootstrapAuth() {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const { setLoading, setUser, clearAuth, setError } = useAuthStore();
 
   useEffect(() => {
@@ -16,28 +16,35 @@ export function useBootstrapAuth() {
   }, [getToken]);
 
   useEffect(() => {
-    async function run() {
-      if (!isLoaded) return;
+    if (!isLoaded) return;
 
-      if (!isSignedIn) {
-        clearAuth();
-        return;
-      }
+    if (!isSignedIn || !userId) {
+      clearAuth();
+      return;
+    }
 
+    // Ignore a result that arrives after the session has changed.
+    let cancelled = false;
+
+    async function run(sessionKey: string) {
       try {
         setLoading();
 
         await syncUser();
         const me = await getMe();
 
-        setUser(me?.user);
+        if (!cancelled) setUser(me?.user ?? null, sessionKey);
       } catch (error) {
         const errMessage =
           error instanceof Error ? error.message : "Failed to load user";
-        setError(errMessage);
+        if (!cancelled) setError(errMessage, sessionKey);
       }
     }
 
-    void run();
-  }, [isLoaded, isSignedIn, clearAuth, setError, setLoading, setUser]);
+    void run(userId);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, userId, clearAuth, setError, setLoading, setUser]);
 }

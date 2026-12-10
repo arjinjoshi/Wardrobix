@@ -1,3 +1,4 @@
+import { SafeImage } from "@/components/common/SafeImage";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   extractSalePrice,
@@ -47,7 +48,12 @@ function CustomerProductRelatedCard({
       <Link to={`/collection/${product._id}`} className={linkClass}>
         <div className={imageWrapClass}>
           {coverImage ? (
-            <img src={coverImage} alt={product.title} className={imageClass} />
+            <SafeImage
+              src={coverImage}
+              width={400}
+              alt={product.title}
+              className={imageClass}
+            />
           ) : (
             <div className={noImageClass}>No Image</div>
           )}

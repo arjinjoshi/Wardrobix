@@ -1,25 +1,14 @@
-import { useAuthStore } from "@/features/auth/store";
-import { useAuth } from "@clerk/react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuthSession } from "@/features/auth/useAuthSession";
+import { Navigate, Outlet } from "react-router-dom";
 import { Commonloader } from "../common/Loader";
 
+// Pages only for signed-out visitors (sign-in, sign-up and their sub-steps).
 export function PublicOnlyLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { isBootstrapped, status } = useAuthStore();
-  const location = useLocation();
+  const { isLoaded, isSignedIn } = useAuthSession();
 
-  if (!isLoaded) null;
+  if (!isLoaded) return <Commonloader />;
 
-  if (isSignedIn && (!isBootstrapped || status === "loading")) {
-    return <Commonloader />;
-  }
-
-  if (
-    isSignedIn &&
-    (location.pathname === "/sign-in" || location.pathname === "sign-up")
-  ) {
-    return <Navigate to={"/"} replace />;
-  }
+  if (isSignedIn) return <Navigate to="/" replace />;
 
   return <Outlet />;
 }

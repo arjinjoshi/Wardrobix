@@ -8,7 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Promo, PromoFormValues } from "@/features/admin/promo/types";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const dialogContentClass =
   "max-h-[92vh] overflow-y-auto border-border bg-background sm:max-w-2xl";
@@ -25,7 +25,6 @@ const fieldWrapClass = "space-y-2";
 
 const inputClass = "rounded-none";
 
-const errorTextClass = "text-sm text-destructive";
 
 const footerClass = "flex justify-end gap-3";
 
@@ -73,27 +72,24 @@ function PromoDialog({
   const [form, setForm] = useState<PromoFormValues>(defaultForm);
   const isEditMode = !!promo;
 
-  useEffect(() => {
-    if (!open) {
-      setForm(defaultForm);
-      return;
-    }
-
-    if (promo) {
-      setForm({
-        code: promo.code,
-        percentage: String(promo.percentage),
-        count: String(promo.count),
-        minimumOrderValue: String(promo.minimumOrderValue),
-        startsAt: toDateTimeLocal(promo.startsAt),
-        endsAt: toDateTimeLocal(promo.endsAt),
-      });
-
-      return;
-    }
-
-    setForm(defaultForm);
-  }, [open, promo]);
+  // Reset the form whenever the dialog opens/closes or edits another promo.
+  // Done during render (not in an effect) to avoid an extra render pass.
+  const [formSource, setFormSource] = useState({ open, promo });
+  if (formSource.open !== open || formSource.promo !== promo) {
+    setFormSource({ open, promo });
+    setForm(
+      open && promo
+        ? {
+            code: promo.code,
+            percentage: String(promo.percentage),
+            count: String(promo.count),
+            minimumOrderValue: String(promo.minimumOrderValue),
+            startsAt: toDateTimeLocal(promo.startsAt),
+            endsAt: toDateTimeLocal(promo.endsAt),
+          }
+        : defaultForm,
+    );
+  }
 
   function updateField<K extends keyof PromoFormValues>(
     key: K,

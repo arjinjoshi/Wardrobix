@@ -26,6 +26,15 @@ export const router = createBrowserRouter([
         index: true,
         element: <StoreHome />,
       },
+      // Storefront pages: open to guests and signed-in customers alike.
+      {
+        path: "collections",
+        element: <Collections />,
+      },
+      {
+        path: "collection/:id",
+        element: <CollectionDetails />,
+      },
       {
         element: <PublicOnlyLayout />,
         children: [
@@ -36,14 +45,6 @@ export const router = createBrowserRouter([
           {
             path: "sign-up/*",
             element: <SignUpPage />,
-          },
-          {
-            path: "collections",
-            element: <Collections />,
-          },
-          {
-            path: "collection/:id",
-            element: <CollectionDetails />,
           },
         ],
       },

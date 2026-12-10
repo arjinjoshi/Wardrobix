@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/features/auth/store";
+import { useAuthSession } from "@/features/auth/useAuthSession";
 import type { UserRole } from "@/lib/types";
 import { Navigate, Outlet } from "react-router-dom";
 import { Commonloader } from "../common/Loader";
@@ -8,9 +8,9 @@ type RoleGuardLayoutProps = {
 };
 
 export function RoleGuardLayout({ allow }: RoleGuardLayoutProps) {
-  const { isBootstrapped, status, user } = useAuthStore();
+  const { isBootstrapped, user } = useAuthSession();
 
-  if (!isBootstrapped || status === "loading") {
+  if (!isBootstrapped) {
     return <Commonloader />;
   }
 

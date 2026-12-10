@@ -1,3 +1,4 @@
+import { SafeImage } from "@/components/common/SafeImage";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCustomerCartAndCheckoutStore } from "@/features/customer/cart-and-checkout/store";
@@ -31,12 +32,10 @@ const footerRowClass = "flex flex-wrap items-center justify-between gap-3 pt-2";
 const qtyWrapClass =
   "flex items-center overflow-hidden border border-border bg-background";
 const qtyButtonClass = "h-9 w-9 rounded-none px-0";
-const qtyIconClass = "h-3.5 w-3.5";
 const qtyValueClass =
   "flex h-9 min-w-10 items-center justify-center border-x border-border px-2 text-sm font-medium";
 
 const removeButtonClass = "h-9 border-border px-3 text-xs text-white ";
-const removeIconClass = "mr-2 h-3.5 w-3.5";
 
 const emptyWrapClass =
   "flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 px-6 text-center";
@@ -67,7 +66,12 @@ function CustomerCartItems() {
           ) : (
             cart.items.map((item, index) => (
               <div key={`${item.productId}-${index + 1}`} className={itemClass}>
-                <img src={item.image} alt={item.title} className={imageClass} />
+                <SafeImage
+                  src={item.image}
+                  width={80}
+                  alt={item.title}
+                  className={imageClass}
+                />
 
                 <div className={textWrapClass}>
                   <p className={brandClass}>{item.brand}</p>

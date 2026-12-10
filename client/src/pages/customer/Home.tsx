@@ -1,4 +1,5 @@
 import { Commonloader } from "@/components/common/Loader";
+import { SafeImage } from "@/components/common/SafeImage";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useCustomerHomeStore } from "@/features/customer/home/store";
@@ -18,17 +19,20 @@ const sectionEyebrowClass =
 const sectionTitleClass =
   "text-3xl font-medium tracking-tight text-foreground sm:text-4xl lg:text-5xl";
 
-const bannerGridClass = "grid gap-6 lg:grid-cols-[1.6fr_1fr]";
-const bannerMainCardClass =
-  "group h-[535px] w-full relative overflow-hidden rounded-[2rem] border border-border/30 bg-card shadow-xl transition-all duration-500 hover:shadow-2xl hover:shadow-primary/5";
-const bannerMainImageClass =
-  "object-cover transition-all duration-700 group-hover:scale-105";
-
-const bannerSideGridClass = "grid gap-6 sm:grid-cols-2 lg:grid-cols-1";
-const bannerSideCardClass =
-  "group h-[258px] w-full overflow-hidden rounded-[2rem] border border-border/40 bg-card shadow-lg transition-all duration-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5";
-const bannerSideImageClass =
-  "object-cover transition-all duration-700 group-hover:scale-105";
+// Banners are uploaded at 3:2. Every card keeps that ratio on phones and
+// tablets so nothing is cropped; on desktop the main banner sets the row
+// height and the two side banners split it, cropping evenly via object-cover.
+const bannerGridClass = "grid gap-4 sm:gap-6 lg:grid-cols-[1.6fr_1fr]";
+const bannerCardBaseClass =
+  "group relative w-full gap-0 overflow-hidden rounded-[1.25rem] border bg-card p-0 transition-all duration-500 sm:rounded-[2rem]";
+const bannerMainCardClass = `${bannerCardBaseClass} aspect-[3/2] border-border/30 shadow-xl hover:shadow-2xl hover:shadow-primary/5`;
+const bannerSideGridClass =
+  "grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-1 lg:grid-rows-2";
+const bannerSideCardClass = `${bannerCardBaseClass} aspect-[3/2] border-border/40 shadow-lg hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 lg:aspect-auto lg:h-full`;
+const bannerImageClass =
+  "absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105";
+const bannerEmptyClass =
+  "absolute inset-0 flex items-center justify-center bg-muted/50 text-sm text-muted-foreground";
 
 const categoryGridClass = "grid gap-6 sm:grid-cols-2 xl:grid-cols-4";
 const categoryCardClass =
@@ -49,7 +53,6 @@ const couponGridClass = "grid gap-6 md:grid-cols-2 xl:grid-cols-4";
 const couponCardClass =
   "group relative overflow-hidden rounded-[2rem] border border-dashed border-primary/20 bg-primary/[0.02] transition-all duration-300 hover:border-primary/40 hover:bg-primary/[0.04]";
 const couponContentClass = "space-y-6 p-8";
-const couponHeadClass = "flex items-start justify-between gap-4";
 const couponIconWrapClass =
   "flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-500 group-hover:rotate-12";
 const couponIconClass = "h-6 w-6";
@@ -103,47 +106,47 @@ export function StoreHome() {
       <div className={contentContainerClass}>
         <div className={sectionStackClass}>
           {/* Banner Section */}
-<section>
-  <div className={bannerGridClass}>
-    {/* Main Banner */}
-    <Card className={bannerMainCardClass}>
-      {mainBanner?.imageUrl ? (
-        <img
-          src={mainBanner.imageUrl}
-          alt="Feature Image"
-          className={bannerMainImageClass}
-        />
-      ) : (
-        <div className="h-[540px] w-full flex items-center justify-center bg-muted/50 rounded-[2rem]">
-          <p className="text-muted-foreground">No banner available</p>
-        </div>
-      )}
-    </Card>
+          <section>
+            <div className={bannerGridClass}>
+              {/* Main Banner */}
+              <Card className={bannerMainCardClass}>
+                {mainBanner?.imageUrl ? (
+                  <SafeImage
+                    src={mainBanner.imageUrl}
+                    width={800}
+                    loading="eager"
+                    fetchPriority="high"
+                    alt="Featured banner"
+                    className={bannerImageClass}
+                  />
+                ) : (
+                  <div className={bannerEmptyClass}>No banner available</div>
+                )}
+              </Card>
 
-    {/* Side Banners */}
-    <div className={bannerSideGridClass}>
-      {sideBanners.length > 0 ? (
-        sideBanners.map((item) => (
-          <Card key={item._id} className={bannerSideCardClass}>
-            <img
-              src={item?.imageUrl || "/placeholder.jpg"}
-              alt="Feature Image"
-              className={bannerSideImageClass}
-            />
-          </Card>
-        ))
-      ) : (
-        <Card className={bannerSideCardClass}>
-          <div className="h-64.5 w-full flex items-center justify-center bg-muted/50 rounded-[2rem]">
-            <p className="text-muted-foreground text-sm">No banners</p>
-          </div>
-        </Card>
-      )}
-    </div>
-  </div>
-</section>
+              {/* Side Banners */}
+              <div className={bannerSideGridClass}>
+                {sideBanners.length > 0 ? (
+                  sideBanners.map((item) => (
+                    <Card key={item._id} className={bannerSideCardClass}>
+                      <SafeImage
+                        src={item.imageUrl}
+                        width={480}
+                        alt="Featured banner"
+                        className={bannerImageClass}
+                      />
+                    </Card>
+                  ))
+                ) : (
+                  <Card className={bannerSideCardClass}>
+                    <div className={bannerEmptyClass}>No banners</div>
+                  </Card>
+                )}
+              </div>
+            </div>
+          </section>
 
-          {!!data.categories.length ? (
+          {data.categories.length ? (
             <section>
               <div className={sectionHeadClass}>
                 <p className={sectionEyebrowClass}>Categories</p>
@@ -176,7 +179,7 @@ export function StoreHome() {
             </section>
           ) : null}
 
-          {!!data.coupons.length ? (
+          {data.coupons.length ? (
             <section>
               <div className={sectionHeadClass}>
                 <p className={sectionEyebrowClass}>Offers</p>
@@ -205,7 +208,7 @@ export function StoreHome() {
             </section>
           ) : null}
 
-          {!!data.recentProducts.length ? (
+          {data.recentProducts.length ? (
             <section>
               <div className={sectionHeadClass}>
                 <p className={sectionEyebrowClass}>Latest</p>
@@ -217,8 +220,9 @@ export function StoreHome() {
                     <Card className={productCardClass}>
                       <CardContent className={productContentClass}>
                         <div className={productImageWrapClass}>
-                          <img
+                          <SafeImage
                             src={product.image}
+                            width={400}
                             alt={product.title}
                             className={productImageClass}
                           />

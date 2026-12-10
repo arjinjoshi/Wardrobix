@@ -97,7 +97,7 @@ const defaultUiState = {
 const GUEST_CART_KEY = "guest_cart_items";
 
 function readGuestItems(): GuestCartItem[] {
-  if (typeof window === undefined) return [];
+  if (typeof window === "undefined") return [];
 
   try {
     const items = JSON.parse(
@@ -116,13 +116,13 @@ function readGuestItems(): GuestCartItem[] {
 }
 
 function writeGuestItems(items: GuestCartItem[]) {
-  if (typeof window === undefined) return;
+  if (typeof window === "undefined") return;
 
   window.localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
 }
 
 function clearGuestItems() {
-  if (typeof window === undefined) return;
+  if (typeof window === "undefined") return;
   window.localStorage.removeItem(GUEST_CART_KEY);
 }
 
@@ -408,9 +408,13 @@ export const useCustomerCartAndCheckoutStore =
         }
 
         window.location.href = session.khalti.payment_url;
-      } catch (error: any) {
+      } catch (error) {
         console.error("Checkout Error:", error);
-        toast.error(error.message || "Unable to start checkout");
+        toast.error(
+          error instanceof Error && error.message
+            ? error.message
+            : "Unable to start checkout",
+        );
         set({ checkoutLoading: false });
       }
     },

@@ -1,3 +1,4 @@
+import { SafeImage } from "@/components/common/SafeImage";
 import { Card } from "@/components/ui/card";
 import { getCoverImage } from "@/features/customer/products/product-list.shared";
 import type { CustomerProduct } from "@/features/customer/products/types";
@@ -42,8 +43,10 @@ function CustomerProductDetailsGallery({
       <Card className={mainImageCardClass}>
         <div className={mainImageWrapClass}>
           {displayImage ? (
-            <img
+            <SafeImage
               src={displayImage}
+              width={720}
+              loading="eager"
               alt={product.title}
               className={imageClass}
             />
@@ -69,9 +72,10 @@ function CustomerProductDetailsGallery({
                 }`}
                 onClick={() => setSelectedImage(item.url)}
               >
-                <div className={thumbnailButtonBaseClass}>
-                  <img
+                <div className={thumbnailImageWrapClass}>
+                  <SafeImage
                     src={item.url}
+                    width={160}
                     alt={product.title}
                     className={imageClass}
                   />

@@ -1,15 +1,12 @@
-import { useAuthStore } from "@/features/auth/store";
-import { useAuth } from "@clerk/react";
+import { useAuthSession } from "@/features/auth/useAuthSession";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Commonloader } from "../common/Loader";
 
 export function ProtectedLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { isBootstrapped, status } = useAuthStore();
+  const { isLoaded, isSignedIn, isBootstrapped } = useAuthSession();
   const location = useLocation();
 
-  if (!isLoaded || (isSignedIn && (!isBootstrapped || status === "loading")))
-    return <Commonloader />;
+  if (!isLoaded || (isSignedIn && !isBootstrapped)) return <Commonloader />;
 
   if (!isSignedIn) {
     return (

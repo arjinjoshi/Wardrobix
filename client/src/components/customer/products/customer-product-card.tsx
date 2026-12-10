@@ -1,3 +1,4 @@
+import { SafeImage } from "@/components/common/SafeImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,7 +39,6 @@ const categoryClass = "text-sm text-muted-foreground";
 
 const priceRowClass = "flex items-center gap-2";
 
-const salePriceClass = "text-base font-semibold text-foreground";
 
 const originalPriceClass = "text-sm text-muted-foreground line-through";
 
@@ -66,7 +66,12 @@ function CustomerProductCard({ product }: CustomerProductCardProps) {
       <Link to={`/collection/${product._id}`} className={linkClass}>
         <div className={imageWrapClass}>
           {coverImage ? (
-            <img src={coverImage} alt={product.title} className={imageClass} />
+            <SafeImage
+              src={coverImage}
+              width={400}
+              alt={product.title}
+              className={imageClass}
+            />
           ) : (
             <div className={noImageClass}>No Image</div>
           )}

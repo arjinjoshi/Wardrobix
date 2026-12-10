@@ -3,7 +3,7 @@ import CustomerProductDetailsGallery from "@/components/customer/products/detail
 import CustomerProductDetailsSummary from "@/components/customer/products/details/customer-product-details-summary";
 import CustomerProductRelatedCard from "@/components/customer/products/details/customer-related-product-card";
 import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/features/auth/store";
+import { useAuthSession } from "@/features/auth/useAuthSession";
 import { useCustomerProductDetailsStore } from "@/features/customer/products/details/store";
 import { useCustomerWishlistStore } from "@/features/customer/wishlist/store";
 import { useAuth } from "@clerk/react";
@@ -33,7 +33,7 @@ const relatedGridClass = "grid gap-5 sm:grid-cols-2 xl:grid-cols-4";
 function CollectionDetails() {
   const { id = "" } = useParams();
   const { isLoaded, isSignedIn } = useAuth();
-  const { isBootstrapped } = useAuthStore();
+  const { isBootstrapped } = useAuthSession();
 
   const {
     loadProduct,
@@ -53,7 +53,7 @@ function CollectionDetails() {
 
   const product = data?.product ?? null;
   const relatedProducts = data?.relatedProducts ?? [];
-  const isWishlistActive = !!product
+  const isWishlistActive = product
     ? wishlistItems.some((item) => item.productId === product._id)
     : false;
 

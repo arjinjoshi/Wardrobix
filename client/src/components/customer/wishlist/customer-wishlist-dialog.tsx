@@ -1,3 +1,4 @@
+import { SafeImage } from "@/components/common/SafeImage";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,8 +52,9 @@ function CustomerWishlistDialog() {
               {items.map((item) => (
                 <div key={item.productId} className={itemClass}>
                   {item.image ? (
-                    <img
+                    <SafeImage
                       src={item.image}
+                      width={120}
                       alt={item.title}
                       className={imageClass}
                     />

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CustomerMobileNavbar } from "./mobile-navbar";
-import { useAuthStore } from "@/features/auth/store";
+import { useAuthSession } from "@/features/auth/useAuthSession";
 import { useCustomerWishlistStore } from "@/features/customer/wishlist/store";
 import { useEffect } from "react";
 import CustomerWishlistDialog from "../wishlist/customer-wishlist-dialog";
@@ -99,7 +99,7 @@ function NavTextLink({
 
 export function CustomerNavbar() {
   const { isSignedIn, signOut, isLoaded } = useAuth();
-  const { isBootstrapped } = useAuthStore();
+  const { isBootstrapped } = useAuthSession();
 
   const {
     items: wishlistItems,

@@ -3,45 +3,52 @@ import type { AppUser } from "@/lib/types";
 
 type AuthStatus = "idle" | "loading" | "ready" | "error";
 
+// Session key used when nobody is signed in.
+export const GUEST_SESSION = "guest";
+
 type AuthStore = {
   status: AuthStatus;
-  isBootstrapped: boolean;
+  // Which session the store was bootstrapped for: GUEST_SESSION or a Clerk
+  // user id. A guest bootstrap must not count as ready for a signed-in user.
+  bootstrappedFor: string | null;
   user: AppUser | null;
   error: string | null;
 
   setLoading: () => void;
-  setUser: (user: AppUser | null) => void;
-  setError: (message: string) => void;
+  setUser: (user: AppUser | null, sessionKey: string) => void;
+  setError: (message: string, sessionKey: string) => void;
   clearAuth: () => void;
 };
 
 export const useAuthStore = create<AuthStore>((set) => ({
   status: "idle",
-  isBootstrapped: false,
+  bootstrappedFor: null,
   user: null,
   error: null,
   setLoading: () =>
     set({
       status: "loading",
+      bootstrappedFor: null,
       error: null,
     }),
-  setUser: (user) =>
+  setUser: (user, sessionKey) =>
     set({
       status: "ready",
-      isBootstrapped: true,
+      bootstrappedFor: sessionKey,
       user,
       error: null,
     }),
-  setError: (message) =>
+  setError: (message, sessionKey) =>
     set({
       status: "error",
-      isBootstrapped: true,
+      bootstrappedFor: sessionKey,
+      user: null,
       error: message,
     }),
   clearAuth: () =>
     set({
       status: "ready",
-      isBootstrapped: true,
+      bootstrappedFor: GUEST_SESSION,
       user: null,
       error: null,
     }),

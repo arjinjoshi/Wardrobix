@@ -8,13 +8,13 @@ import {
 import { useCustomerCartAndCheckoutStore } from "@/features/customer/cart-and-checkout/store";
 import CustomerCartItems from "./customer-cart-items";
 import { useEffect } from "react";
-import { useAuthStore } from "@/features/auth/store";
+import { useAuthSession } from "@/features/auth/useAuthSession";
 import { useAuth, useUser } from "@clerk/react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const contentClass =
   "ml-auto flex h-[90dvh] max-h-[90dvh] w-full overflow-hidden rounded-none border-l border-border bg-background p-0";
@@ -62,7 +62,7 @@ function SummaryRow(props: { label: string; value: string | number }) {
 }
 
 function CustomerCartAndCheckoutDrawer() {
-  const { isBootstrapped } = useAuthStore();
+  const { isBootstrapped } = useAuthSession();
   const { isLoaded, isSignedIn } = useAuth();
   useUser();
   const navigate = useNavigate();
@@ -258,7 +258,15 @@ function CustomerCartAndCheckoutDrawer() {
                 ) : (
                   <div className={bodyClass}>
                     <div className={infoBoxClass}>
-                      Sign in to continue to checkout
+                      <Link
+                        to="/sign-in"
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
+                        onClick={() => setOpen(false)}
+                      >
+                        Sign in
+                      </Link>{" "}
+                      to continue to checkout. Your cart is saved and moves
+                      to your account when you sign in.
                     </div>
                   </div>
                 )}
